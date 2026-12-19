@@ -1,233 +1,229 @@
-# Red Tetris Boilerplate
+# Red Tetris
 
-This starter kit was made to help students to develop red_tetris project : a Full Stack Javascript Tetris. We can also use it as a starting point for any product made of React / Redux and socket.io.
+Red Tetris is a full-stack multiplayer Tetris application featuring real-time gameplay, multiplayer lobbies, player progression and a persistent game economy.
 
-It helps:
+The application uses a React and Redux frontend, a Node.js backend and Socket.IO for real-time client-server communication. PostgreSQL handles persistent player data, inventories and game history.
 
-* to transpile with Babel ES6 code
-* to bundle with Wbepack JS files and hot reload client's code
-* to write tests and check code coverage. 
+## Features
 
-Because we use React, Redux, Node.js and Socket.io, we had to define 3 kinds of unit tests :
+- **Real-time multiplayer:** Play against other players or cooperate in multiplayer games.
+- **Game rooms:** Create and join rooms, manage players, configure game modes and follow active games.
+- **Lobby management:** Real-time room updates, player lists and spectator support.
+- **Player progression:** Persistent profiles, statistics, resources and game history.
+- **In-game economy:** Shop, trading, crafting and inventory management.
+- **Game modes:** Single-player, multiplayer PvP and cooperative gameplay.
 
-* React ones like explained in redux documentation + `chai-equal-jsx`
-* Redux ones, but instead of just testing pure functions, we defined a middleware to test state’s impact after one or many actions.
-* Redux/Socket.io/Node.js, same as before, we use the same middleware but this time we can test state’s updates after socketio messages round trip.
+## Architecture
 
-### Install
+The application is organised into four main components:
 
-Install [node](https://nodejs.org/en/) first. After that:
+| Component | Technologies | Responsibilities |
+|---|---|---|
+| Frontend | React, Redux, Three.js | User interface, application state and game rendering |
+| Backend | Node.js, Express, Socket.IO | Game logic, room management and real-time communication |
+| Database | PostgreSQL | Player profiles, inventories, statistics and game history |
+| Reverse proxy | Nginx | HTTP routing and WebSocket proxying |
 
-```
-$ npm install
-```
+### Communication
 
-Edit `backend/params.js` or `backend/.env` for your needs.
+The frontend communicates with the backend through Socket.IO, allowing game events, player actions and room updates to be exchanged in real time.
 
+The backend manages game sessions and coordinates communication between connected players.
 
-### Development Mode
+### Infrastructure
 
-#### Launch Server
+Docker Compose orchestrates the application services:
 
-```
-$ npm run srv-dev
-> red_tetrisboilerplate@0.0.1 srv-dev /home/eric/JS/red_tetris_boilerplate
-> DEBUG=tetris:* babel-watch -w backend backend/main.js
-```
+- PostgreSQL for persistent storage.
+- Node.js backend for application logic.
+- React frontend for the client application.
+- Nginx as the reverse proxy.
+- Adminer for database administration.
 
-It launches a node.js server listening for socket.io connexions, that is wired to receive `ping` messages and answered to … `pong`.
+## Requirements
 
-#### Launch Client
+- Docker Engine
+- Docker Compose
+- GNU Make
 
-```
-$ npm run client-dev
-> red_tetrisboilerplate@0.0.1 client-dev /home/eric/JS/red_tetris_boilerplate
-> webpack-dev-server --colors --hot --inline --host 0.0.0.0 --port 8080
+For development outside Docker:
+- Node.js 20+
+- npm
 
-http://0.0.0.0:8080/
-webpack result is served from /
-content is served from /home/eric/JS/red_tetris_boilerplate
-…
-webpack: bundle is now VALID.
-```
+## Getting Started
 
+### 1. Clone the repository
 
-Point your browser to `http://0.0.0.0:8080/` it will load client side application. You should see `Soon, will be here a fantastic Tetris ...`, open your console and check you have :
-
-```
-[HMR] Waiting for update signal from WDS...
-bundle.js:28328  action @ 14:29:58.602 ALERT_POP 
-bundle.js:28340  prev state Object
-bundle.js:28344  action Object
-bundle.js:28352  next state Object
-bundle.js:616 [WDS] Hot Module Replacement enabled.
+```bash
+git clone https://github.com/Tom-Ferr/red-tetris.git
+cd red-tetris
 ```
 
-Server host/port is configurable via `backend/.env` (or `backend/params.js`).
+### 2. Configure environment variables
 
-As you can guess we are using webpack `hot reload` module, try to update any file under `frontend/src` and your browser should reload your code.
+The application requires environment configuration for the database, backend, frontend and reverse proxy.
 
-```
-[WDS] App updated. Recompiling...
-```
+Create the following files:
 
+**`.postgres.secret`**
 
-#### Test
-
-Test, test and re-test …
-
-Stop server, or use an other setup (//TODO)
-```
-$ npm run test
+```env
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=your_password
+POSTGRES_DB=red_tetris
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
 ```
 
-Tests are installed under `test` folder.
+**`.env`**
 
-#### fake.js
-
-A simple template to implement simple unit tests. In Tetris context you will try to test every functions or classes from server or client code. Just import your files and check (http://shouldjs.github.io/)[should] documentation to extend the test.
-
-
-#### redux.js
-
-Target is to test `actions` and `reducers` in one time. You can always split those tests as explained [here](http://redux.js.org/docs/recipes/WritingTests.html).
-Look at the code :
-
-```
-//cat redux1.js
-// 1
-import {configureStore} from './helpers/server'
-// 2
-import rootReducer from '../frontend/src/reducers'
-import {ALERT_POP, alert} from '../frontend/src/actions/alert'
-import chai from "chai"
-const MESSAGE = "message"
-chai.should()
-describe('Fake redux test', function(){
-  it('alert it', function(done){
-    const initialState = {}
-   // 3
-    const store =  configureStore(rootReducer, null, initialState, {
-      ALERT_POP: ({dispatch, getState}) =>  {
-        const state = getState()
-        state.message.should.equal(MESSAGE)
-        done()
-      }
-    })
-   // 4
-    store.dispatch(alert(MESSAGE))
-  });
-
-});
+```env
+REACT_APP_HOST=localhost
 ```
 
-1. We use a special middleware to set up hooks in action’s workflow.
-2. We use here the  root reducer, but it can be replaced by  any kind of reducer
-3. target is to check updates in our store, so we have to create a store for each check (`it()`), `configureStore` is a store helper.
+**`backend/.env`**
 
-*configureStore* :
-
-* `reducer`:  not necessary the root one
-* `socket`:  (unused here)
-* `initial state`:  set up to realize the action
-* `actions hook`: object where keys are action’s type and values are callbacks. `action’s type` is one of your actions defined in your application, `callback` function will receive  {getState, dispatch, action} as real parameter.
-
-Thanks to the hook you can react to actions, just to check a new state after an action, or to send actions to follow a workflow and check state at the end.
-
-
-In our sample, we register a callback when `ALERT_POP` will be dispatched and check that `state.message`is right. Callback is called after reducers.
-
-
-#### server.js
-
-Very similar to previous test, but offer to test server code involved in a client action. You can use this kind of solution to test a pipeline like `action -> fetch -> action -> reducer`. Here client / server communication is based on socket.io and we use a middleware inspired by [redux-socket.io](https://github.com/itaylor/redux-socket.io) to transparantly dispatch and receive socket.io messages. So our test covers  `action -> socket.emit -> server code -> client socket callback -> action -> reducer`. I do not know if it’s still a unit test, but it’s a useful solution to test.
-
-Let’s have a look on code:
-
-
-```
-import chai from "chai"
-import {startServer, configureStore} from './helpers/server'
-import rootReducer from '../frontend/src/reducers'
-// 1
-import {ping} from '../frontend/src/actions/server'
-import io from 'socket.io-client'
-import params from '../backend/params'
-chai.should()
-
-describe('Fake server test', function(){
-  let tetrisServer
-
-// 2 
-  before(cb => startServer( params.server, function(err, server){
-    tetrisServer = server
-    cb()
-  }))
-
-  after(function(done){tetrisServer.stop(done)})
-
-  it('should pong', function(done){
-    const initialState = {}
-    const socket = io(params.server.url)
-    // 3
-    const store =  configureStore(rootReducer, socket, initialState, {
-      'pong': () =>  done()
-    })
-    store.dispatch(ping())
-  });
-});
+```env
+NODE_ENV=production
+SERVER_HOST=0.0.0.0
+SERVER_PORT=3004
+CLIENT_ADDR=http://localhost:8080
 ```
 
+**`frontend/.env`**
 
-1. This time we will test server actions: it means client actions that transparently communicate with server
-2. for each `describe` we have to launch the server. Tetris server is statefull, so we can run multiple tests (`it`) on one server to check behavior (ex: multiple users, events)
-3. Now we have a socket (client connection), so middleware is able to send socket.io messages to server.
-
-In our context, we dispatch `ping` action and register a callback on `pong` action.
-
-#### Coverage
-
+```env
+NODE_ENV=development
+CLIENT_HOST=0.0.0.0
+CLIENT_PORT=8080
+BACKEND_URL=http://backend:3004
 ```
+
+Adjust the configuration according to your environment. In particular, the Socket.IO allowed origin must match the address used to access the frontend.
+
+Do not commit database credentials or other secrets.
+
+### 3. Build and launch
+
+Build the Docker images and start the application:
+
+```bash
+make up
+```
+
+Alternatively, run the services in the foreground:
+
+```bash
+make nodaemon
+```
+
+### 4. Access the application
+
+Once the services are running:
+
+| Service | Address |
+|---|---|
+| Red Tetris | http://localhost:8080 |
+| Adminer | http://localhost:2121 |
+
+## Development
+
+The frontend and backend can also be started independently using npm.
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the backend:
+
+```bash
+npm run srv-dev
+```
+
+Start the frontend in another terminal:
+
+```bash
+npm run client-dev
+```
+
+The frontend development server is available at `http://localhost:8080`.
+
+## Testing
+
+The project includes separate test suites for frontend behaviour, backend functionality and game classes.
+
+Run the complete test suite:
+
+```bash
+npm test
+```
+
+Run individual test suites:
+
+```bash
+npm run test:frontend
+npm run test:backend
+npm run test:classes
+```
+
+Generate a coverage report:
+
+```bash
 npm run coverage
-
-> red_tetrisboilerplate@0.0.1 coverage /home/eric/JS/red_tetris_boilerplate
-> NODE_ENV=test nyc -r lcov -r text mocha --require babel-core/register
-
 ```
 
-Check results …. of this command, and launch your browser to `./coverage/lcov-report/index.html`
+Coverage reports are generated using NYC and can be found in the `coverage/` directory.
 
+When running through Docker, the test commands can be executed inside the backend container:
 
-### Production Mode
-
-It’s not a production recipe to run your Tetris over billions of players, but just 2 commands to run it without live reload.
-
-```
-$ npm run srv-dist
-
-> red_tetrisboilerplate@0.0.1 srv-dist /home/eric/JS/red_tetris_boilerplate
-> DEBUG=tetris:* babel backend --out-dir dist/backend
-
-backend/index.js -> dist/backend/index.js
-backend/main.js -> dist/backend/main.js
-
-$ npm run client-dist
-
-> red_tetrisboilerplate@0.0.1 client-dist /home/eric/JS/red_tetris_boilerplate
-> NODE_ENV=production webpack --progress --colors
-
-Hash: 6841f78bfe6867fb2913  
-Version: webpack 1.13.0
-Time: 1923ms
-    Asset    Size  Chunks             Chunk Names
-bundle.js  754 kB       0  [emitted]  main
-    + 197 hidden modules
-
-$ DEBUG=tetris:* node dist/backend/main.js 
-  tetris:info tetris listen on http://0.0.0.0:3004 +0ms
-  not yet ready to play tetris with U ...
+```bash
+docker compose exec backend npm test
 ```
 
-In production mode, node.js server serves `frontend/public/index.html` and `frontend/dist/bundle.js`. Configure host/port via `backend/.env` or `backend/params.js`.
+## Docker Management
 
-That’s all folks ... 
+The Makefile provides commands to manage the application:
+
+| Command | Description |
+|---|---|
+| `make build` | Build backend and frontend images |
+| `make up` | Build and start all services in the background |
+| `make nodaemon` | Start services in the foreground |
+| `make down` | Stop application services |
+| `make test` | Run the game classes test suite |
+| `make coverage` | Generate backend coverage reports |
+| `make df` | Display Docker disk usage |
+
+**Note:** `make prune` removes Docker volumes, including persistent PostgreSQL data. Use it only when you intend to reset the environment.
+
+## Technologies
+
+**Frontend**
+- JavaScript (ES6+)
+- React
+- Redux
+- Three.js
+- Webpack
+- Babel
+
+**Backend**
+- Node.js
+- Express
+- Socket.IO
+
+**Database**
+- PostgreSQL
+- SQL
+
+**Infrastructure & Tooling**
+- Docker
+- Docker Compose
+- Nginx
+- Make
+- Adminer
+
+## License
+
+This project was developed as part of the 42 curriculum.
